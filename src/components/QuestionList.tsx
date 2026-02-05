@@ -39,7 +39,7 @@ export default function QuestionList({ questions, categories }: QuestionListProp
     }, [selectedCategory]);
 
     const filteredQuestions = useMemo(() => {
-        let result = questions;
+        let result = [...questions];
 
         if (selectedCategory) {
             result = result.filter(q => q.category === selectedCategory);
@@ -55,6 +55,13 @@ export default function QuestionList({ questions, categories }: QuestionListProp
                 q => q.question.toLowerCase().includes(query) || q.answer.toLowerCase().includes(query)
             );
         }
+
+        // Sort by order_index (extracted from question number)
+        result.sort((a, b) => {
+            const orderA = (a as { order_index?: number }).order_index || 0;
+            const orderB = (b as { order_index?: number }).order_index || 0;
+            return orderA - orderB;
+        });
 
         return result;
     }, [questions, selectedCategory, selectedTopic, searchQuery]);

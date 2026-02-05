@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Question } from '@/lib/obsidian';
+import { Question } from '@/lib/questions';
 import { getAllMasteryStatuses, MasteryStatus } from '@/lib/storage';
 import { Layers, List, CheckCircle, RefreshCw, Circle, ArrowRight } from 'lucide-react';
 

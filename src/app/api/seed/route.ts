@@ -18,6 +18,16 @@ interface Question {
     question: string;
     answer: string;
     source_file: string;
+    order_index: number;
+}
+
+// Extract question number from text like "1. What is Java?" or "34. String trong Java là gì?"
+function extractOrderIndex(questionText: string): number {
+    const match = questionText.match(/^(\d+)\./);
+    if (match) {
+        return parseInt(match[1], 10);
+    }
+    return 0;
 }
 
 function getAllQuestionsFromVault(): Question[] {
@@ -48,18 +58,22 @@ function getAllQuestionsFromVault(): Question[] {
             // Split by H3 (###) or H2 (##) headers
             const sections = markdownBody.split(/^#{2,3}\s+/m).filter(Boolean);
 
-            sections.forEach((section) => {
+            sections.forEach((section, sectionIndex) => {
                 const lines = section.split('\n');
                 const questionText = lines[0].trim();
                 const answerText = lines.slice(1).join('\n').trim();
 
                 if (questionText && answerText && questionText.length > 5) {
+                    // Extract number from question or use section index
+                    const orderIndex = extractOrderIndex(questionText) || sectionIndex;
+
                     allQuestions.push({
                         category: category,
                         topic: topic,
                         question: questionText,
                         answer: answerText,
                         source_file: file,
+                        order_index: orderIndex,
                     });
                 }
             });
@@ -86,7 +100,7 @@ export async function GET() {
             process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
         );
 
-        // Clear existing questions (optional - remove if you want to append)
+        // Clear existing questions
         await supabase.from('questions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
 
         // Insert questions in batches of 100

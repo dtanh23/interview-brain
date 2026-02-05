@@ -7,6 +7,7 @@ export interface Question {
     answer: string;
     source_file: string;
     category: string;
+    order_index?: number;
 }
 
 // Get all questions from Supabase
@@ -17,7 +18,8 @@ export async function getAllQuestions(): Promise<Question[]> {
         .from('questions')
         .select('*')
         .order('category', { ascending: true })
-        .order('topic', { ascending: true });
+        .order('topic', { ascending: true })
+        .order('order_index', { ascending: true });
 
     if (error) {
         console.error('Error fetching questions:', error);
