@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import MarkdownRenderer from './MarkdownRenderer';
 import { Question, getTopicsForCategory } from '@/lib/questions';
 import { MasteryStatus, setMasteryStatus, getAllMasteryStatuses, loadFromSupabase } from '@/lib/storage';
-import { Search, CheckCircle, RefreshCw, Circle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search, CheckCircle, RefreshCw, Circle, ChevronDown, ChevronUp, Star } from 'lucide-react';
 import CategorySelector from './CategorySelector';
 import TopicSelector from './TopicSelector';
 
@@ -19,6 +19,7 @@ export default function QuestionList({ questions, categories }: QuestionListProp
     const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
     const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
     const [masteryStatuses, setMasteryStatuses] = useState<Record<string, MasteryStatus>>({});
+    const [showPopularOnly, setShowPopularOnly] = useState(false);
 
     useEffect(() => {
         // Immediate: load from localStorage
@@ -56,6 +57,11 @@ export default function QuestionList({ questions, categories }: QuestionListProp
             );
         }
 
+        // Filter by popular if enabled
+        if (showPopularOnly) {
+            result = result.filter(q => q.is_popular === true);
+        }
+
         // Sort by order_index (extracted from question number)
         result.sort((a, b) => {
             const orderA = (a as { order_index?: number }).order_index || 0;
@@ -64,7 +70,10 @@ export default function QuestionList({ questions, categories }: QuestionListProp
         });
 
         return result;
-    }, [questions, selectedCategory, selectedTopic, searchQuery]);
+    }, [questions, selectedCategory, selectedTopic, searchQuery, showPopularOnly]);
+
+    // Count popular questions
+    const popularCount = questions.filter(q => q.is_popular === true).length;
 
     const toggleExpand = (id: string) => {
         setExpandedIds(prev => {
@@ -125,10 +134,23 @@ export default function QuestionList({ questions, categories }: QuestionListProp
                 />
             </div>
 
-            {/* Results count */}
-            <p className="text-sm text-gray-500 mb-4">
-                Showing {filteredQuestions.length} of {questions.length} questions
-            </p>
+            {/* Popular Filter Toggle */}
+            <div className="flex items-center justify-between mb-4">
+                <p className="text-sm text-gray-500">
+                    Showing {filteredQuestions.length} of {questions.length} questions
+                    {showPopularOnly && ` (⭐ Popular only)`}
+                </p>
+                <button
+                    onClick={() => setShowPopularOnly(!showPopularOnly)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${showPopularOnly
+                            ? 'bg-amber-100 text-amber-700 border-2 border-amber-300'
+                            : 'bg-gray-100 text-gray-600 hover:bg-amber-50 hover:text-amber-600'
+                        }`}
+                >
+                    <Star className={`w-4 h-4 ${showPopularOnly ? 'fill-amber-400' : ''}`} />
+                    Popular ({popularCount})
+                </button>
+            </div>
 
             {/* Question List */}
             <div className="space-y-3">
@@ -156,6 +178,12 @@ export default function QuestionList({ questions, categories }: QuestionListProp
                                         <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
                                             {q.topic}
                                         </span>
+                                        {q.is_popular && (
+                                            <span className="flex items-center gap-1 text-xs px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">
+                                                <Star className="w-3 h-3 fill-amber-400" />
+                                                Popular
+                                            </span>
+                                        )}
                                     </div>
                                     <h3 className="font-semibold text-gray-900 leading-snug">{q.question}</h3>
                                 </div>

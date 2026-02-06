@@ -8,6 +8,7 @@ export interface Question {
     source_file: string;
     category: string;
     order_index?: number;
+    is_popular?: boolean;
 }
 
 // Get all questions from Supabase

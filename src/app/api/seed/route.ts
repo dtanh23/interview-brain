@@ -3,13 +3,15 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { createClient } from '@supabase/supabase-js';
+import { POPULAR_QUESTIONS_CONFIG } from '@/config/popularQuestions';
 
 const VAULT_PATH = process.env.OBSIDIAN_VAULT_PATH || '';
 
+// Updated paths to match actual folder structure
 const INTERVIEW_PATHS = [
-    { path: '30_Wiki/01_Java_Core/Interview', category: 'Java Core' },
-    { path: '30_Wiki/02_Spring_Boot/Interview', category: 'Spring Boot' },
-    { path: '30_Wiki/03_Database/Interview', category: 'Database' },
+    { path: '30_Wiki/01_Tech/01_Java_Core/Interview', category: 'Java Core' },
+    { path: '30_Wiki/01_Tech/02_Spring_Boot/Interview', category: 'Spring Boot' },
+    { path: '30_Wiki/01_Tech/03_Database/Interview', category: 'Database' },
 ];
 
 interface Question {
@@ -19,6 +21,7 @@ interface Question {
     answer: string;
     source_file: string;
     order_index: number;
+    is_popular: boolean;
 }
 
 // Extract question number from text like "1. What is Java?" or "34. String trong Java là gì?"
@@ -28,6 +31,13 @@ function extractOrderIndex(questionText: string): number {
         return parseInt(match[1], 10);
     }
     return 0;
+}
+
+// Check if question is popular based on config
+function isPopularQuestion(topicName: string, questionNumber: number): boolean {
+    const config = POPULAR_QUESTIONS_CONFIG[topicName];
+    if (!config) return false;
+    return config.includes(questionNumber);
 }
 
 function getAllQuestionsFromVault(): Question[] {
@@ -67,6 +77,9 @@ function getAllQuestionsFromVault(): Question[] {
                     // Extract number from question or use section index
                     const orderIndex = extractOrderIndex(questionText) || sectionIndex;
 
+                    // Check if this question is popular based on topic and question number
+                    const isPopular = isPopularQuestion(topic, orderIndex);
+
                     allQuestions.push({
                         category: category,
                         topic: topic,
@@ -74,6 +87,7 @@ function getAllQuestionsFromVault(): Question[] {
                         answer: answerText,
                         source_file: file,
                         order_index: orderIndex,
+                        is_popular: isPopular,
                     });
                 }
             });
@@ -121,10 +135,21 @@ export async function GET() {
             inserted += batch.length;
         }
 
+        // Count popular questions
+        const popularCount = questions.filter(q => q.is_popular).length;
+
+        // Group popular questions by topic for logging
+        const popularByTopic: Record<string, number> = {};
+        questions.filter(q => q.is_popular).forEach(q => {
+            popularByTopic[q.topic] = (popularByTopic[q.topic] || 0) + 1;
+        });
+
         return NextResponse.json({
             success: true,
             message: `Successfully seeded ${inserted} questions to Supabase`,
             totalQuestions: questions.length,
+            popularQuestions: popularCount,
+            popularByTopic: popularByTopic,
             categories: [...new Set(questions.map(q => q.category))]
         });
 

@@ -8,6 +8,8 @@ export interface Question {
     source_file?: string;  // Supabase uses snake_case
     sourceFile?: string;   // Legacy support
     category: string;
+    order_index?: number;
+    is_popular?: boolean;
 }
 
 export const CATEGORIES = ['Java Core', 'Spring Boot', 'Database'];
